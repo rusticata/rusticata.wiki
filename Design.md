@@ -61,18 +61,18 @@ The parser generator is [nom](https://github.com/Geal/nom).
 
 Instead of reading bytes directly and interpreting them like (pseudo-code)::
 
- b1 = read_next_byte(&i);
- type = b1 as u;
- b2 = read_next_byte(&i);
- b3 = read_next_byte(&i);
- length = b2 >> 8 + b3; // big-endian
+    b1 = read_next_byte(&i);
+    type = b1 as u;
+    b2 = read_next_byte(&i);
+    b3 = read_next_byte(&i);
+    length = b2 >> 8 + b3; // big-endian
 
 The generator allows to describe the layout of data, and not mix the code
 reading data and the code creating the structure. For ex (pseudo-code)::
 
- parse_record(&i) {
-   type:   be_u8,
-   length: be_u16,
+    parse_record(&i) {
+      type:   be_u8,
+      length: be_u16,
 
 The parsers are completely independent from Rusticata: they can be used in other
 Rust projects as well.
