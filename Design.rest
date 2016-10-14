@@ -1,0 +1,157 @@
+Rusticata
+=========
+
+Motivation
+----------
+
+Rusticata is a **proof of concept** of an implementation of safe parsers in
+Suricata, and achieving good performance.
+
+This implies using a high-level, fast language. One main objective is to isolate
+the sensible actions (like parsing) while the low-level ones remain in C.
+
+An additional motivation is to write parsers that can focus only on the parsing,
+and does not have to take care of the networking code, the signatures engine,
+nor of the support functions like sending alerts.
+
+Language choice
+---------------
+
+Several languages were studied, and the chosen language is Rust. The main
+advantages are:
+
+- memory-safe (required for safety): no allocation, guarded access to buffers, etc.
+- strongly typed
+- thread-safe
+- no garbage collector, variables lifetimes are know during the compilation
+- ABI-efficient: no conversion needed to call functions or exchange data
+- efficient: ability to manipulate data in zero-copy mode
+- good community, documentation, and many libraries: essential to drive developers
+
+Overview
+--------
+
+The code is split in 3 parts:
+
+#. the C code, part of Suricata (as a fake app-layer)
+#. the Rusticata library
+#. the parsers
+
+Design choices
+++++++++++++++
+
+These choices are the key points that were considered during the implementation:
+
+- Separation of memory: the C part manages its memory, Rust manages its memory,
+  and no allocation done on a side is freed on the other.
+- Signatures engine: the engine is part of Suricata, there is no intention of
+  duplicating its work or behavior, it is used as usual.
+- Parsers registration: while it could be possible to send packets to Rust and
+  let it do the dispatch, it is not a good thing because it would re-create a
+  dispatch logic, and have different parts of code doing the same thing. The
+  parsers are registers as any other parsers in the C code.
+
+The parsers
++++++++++++
+
+Parsers only do the parsing of the data, so they take a buffer (slice) as input,
+and return a structure describing the parsed data.
+
+They are not compiled one by one, they are part of the Rusticata crate (see next
+section).
+
+Writing a parser can be difficult, and if not properly written, maintenance is
+hard and code is error-prone. For these reasons, using a parser generator was
+decided (even if not mandatory).
+Instead of reading bytes directly and interpreting them like (pseudo-code)::
+
+ b1 = read_next_byte(&i);
+ type = b1 as u;
+ b2 = read_next_byte(&i);
+ b3 = read_next_byte(&i);
+ length = b2 >> 8 + b3; // big-endian
+
+The generator allows to describe the layout of data, and not mix the code
+reading data and the code creating the structure. For ex (pseudo-code)::
+
+ parse_record(&i) {
+   type:   be_u8,
+   length: be_u16,
+
+The parsers are completely independent from Rusticata: they can be used in other
+Rust projects as well.
+
+Note that using a parser generator is not mandatory in Rusticata.
+
+The Rusticata library
++++++++++++++++++++++
+
+The Rust crate has several objectives:
+
+- provide an interface (Trait) for parsers. All parsers must implement the
+  RParser Trait
+- provide an abstraction on support functions (logging)
+- manage all the Rust parsers
+- expose the C functions for Suricata
+
+During the build, the Rust compiler creates a shared library containing all the
+Rust code (including the parsers). This shared library is linked to Suricata at
+build time (Suricata `configure.ac` is modified).
+
+Creating one library per parser is possible (using a link crate for each
+RParser), it was not done because it adds lots of libraries and was not required
+initially.
+
+Creating a static library is possible, even if it adds some complexity in the
+`configure.ac` script to link to the Rust runtime correctly.
+
+Suricata Rust app-layer
++++++++++++++++++++++++
+
+A fake app-layer was implemented to act as a proxy for Rust functions.
+
+The real rust functions are defined as `extern "C"` and called as usual from C.
+
+The Rust parser context is stored in the `RustState` C object as an opaque
+pointer.
+
+After calling the parse function, the return value is checked. This value is
+used as a bit field: the lowest 8 bits are used to store the status, some higher
+bits are used to indicate that parser events are available.
+
+Rule keywords are implemented in the `detect-rust.c` file. They are used almost
+as usual, except some `#ifdef` directives must be added to ensure the code will
+link correctly if the rust parser is disabled.
+
+Full example: the TLS parser
+----------------------------
+
+Parsing of packets
+++++++++++++++++++
+
+State Machine
++++++++++++++
+
+Thought as not required initially, but really is.
+
+Fragmentation
++++++++++++++
+
+State of the project
+--------------------
+
+Parsers:
+
+- TLS done
+- DER: working for a subset of DER/BER, no support of ASN.1 description
+- X509: not implemented
+- SNMP: basic functions working, based on the DER parser. No full support
+- NTP: working
+
+Lessons learnt
+--------------
+
+- Rust is not so easy
+- You have to learn lifetimes
+- Strong typing is good
+- Parser development time is really shortened
