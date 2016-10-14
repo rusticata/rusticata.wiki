@@ -51,8 +51,7 @@ These choices are the key points that were considered during the implementation:
 Parsers only do the parsing of the data, so they take a buffer (slice) as input,
 and return a structure describing the parsed data.
 
-They are not compiled one by one, they are part of the Rusticata crate (see next
-section).
+They are not compiled one by one, they are part of the [Rusticata](https://github.com/rusticata/rusticata) crate (see next section).
 
 Writing a parser can be difficult, and if not properly written, maintenance is
 hard and code is error-prone. For these reasons, using a parser generator was
@@ -85,14 +84,14 @@ Note that using a parser generator is not mandatory in Rusticata.
 The Rust crate has several objectives:
 
 - provide an interface (Trait) for parsers. All parsers must implement the
-  RParser Trait
+  [RParser Trait](https://github.com/rusticata/rusticata/blob/master/src/rparser.rs)
 - provide an abstraction on support functions (logging)
 - manage all the Rust parsers
 - expose the C functions for Suricata
 
 During the build, the Rust compiler creates a shared library containing all the
 Rust code (including the parsers). This shared library is linked to Suricata at
-build time (Suricata `configure.ac` is modified).
+build time (Suricata [`configure.ac`](https://github.com/rusticata/suricata/blob/rust/configure.ac#L1872-L1895) is modified).
 
 Creating one library per parser is possible (using a link crate for each
 RParser), it was not done because it adds lots of libraries and was not required
@@ -103,18 +102,18 @@ Creating a static library is possible, even if it adds some complexity in the
 
 ### Suricata Rust app-layer
 
-A fake app-layer was implemented to act as a proxy for Rust functions.
+A [fake app-layer](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c) was implemented to act as a proxy for Rust functions.
 
-The real rust functions are defined as `extern "C"` and called as usual from C.
+The [real rust functions](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.h#L47-L65) are defined as `extern "C"` and called as usual from C.
 
-The Rust parser context is stored in the `RustState` C object as an opaque
+The Rust parser context is stored in the [`RustState` C object](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.h#L98-L115) as an opaque
 pointer.
 
 After calling the parse function, the return value is checked. This value is
 used as a bit field: the lowest 8 bits are used to store the status, some higher
 bits are used to indicate that parser events are available.
 
-Rule keywords are implemented in the `detect-rust.c` file. They are used almost
+Rule keywords are implemented in the [`detect-rust.c`](https://github.com/rusticata/suricata/blob/rust/src/detect-rust.c) file. They are used almost
 as usual, except some `#ifdef` directives must be added to ensure the code will
 link correctly if the rust parser is disabled.
 
