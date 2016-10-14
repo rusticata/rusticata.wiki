@@ -1,8 +1,6 @@
-Rusticata
-=========
+# Rusticata
 
-Motivation
-----------
+## Motivation
 
 Rusticata is a **proof of concept** of an implementation of safe parsers in
 Suricata, and achieving good performance.
@@ -14,8 +12,7 @@ An additional motivation is to write parsers that can focus only on the parsing,
 and does not have to take care of the networking code, the signatures engine,
 nor of the support functions like sending alerts.
 
-Language choice
----------------
+## Language choice
 
 Several languages were studied, and the chosen language is Rust. The main
 advantages are:
@@ -28,17 +25,15 @@ advantages are:
 - efficient: ability to manipulate data in zero-copy mode
 - good community, documentation, and many libraries: essential to drive developers
 
-Overview
---------
+## Overview
 
 The code is split in 3 parts:
+ 
+1. the C code, part of Suricata (as a fake app-layer)
+2. the Rusticata library
+3. the parsers
 
-#. the C code, part of Suricata (as a fake app-layer)
-#. the Rusticata library
-#. the parsers
-
-Design choices
-++++++++++++++
+### Design choices
 
 These choices are the key points that were considered during the implementation:
 
@@ -51,8 +46,7 @@ These choices are the key points that were considered during the implementation:
   dispatch logic, and have different parts of code doing the same thing. The
   parsers are registers as any other parsers in the C code.
 
-The parsers
-+++++++++++
+### The parsers
 
 Parsers only do the parsing of the data, so they take a buffer (slice) as input,
 and return a structure describing the parsed data.
@@ -63,6 +57,9 @@ section).
 Writing a parser can be difficult, and if not properly written, maintenance is
 hard and code is error-prone. For these reasons, using a parser generator was
 decided (even if not mandatory).
+
+The parser generator is [nom](https://github.com/Geal/nom).
+
 Instead of reading bytes directly and interpreting them like (pseudo-code)::
 
  b1 = read_next_byte(&i);
@@ -83,8 +80,7 @@ Rust projects as well.
 
 Note that using a parser generator is not mandatory in Rusticata.
 
-The Rusticata library
-+++++++++++++++++++++
+### The Rusticata library
 
 The Rust crate has several objectives:
 
@@ -105,8 +101,7 @@ initially.
 Creating a static library is possible, even if it adds some complexity in the
 `configure.ac` script to link to the Rust runtime correctly.
 
-Suricata Rust app-layer
-+++++++++++++++++++++++
+### Suricata Rust app-layer
 
 A fake app-layer was implemented to act as a proxy for Rust functions.
 
@@ -123,33 +118,27 @@ Rule keywords are implemented in the `detect-rust.c` file. They are used almost
 as usual, except some `#ifdef` directives must be added to ensure the code will
 link correctly if the rust parser is disabled.
 
-Full example: the TLS parser
-----------------------------
+## Full example: the TLS parser
 
-Parsing of packets
-++++++++++++++++++
+### Parsing of packets
 
-State Machine
-+++++++++++++
+### State Machine
 
 Thought as not required initially, but really is.
 
-Fragmentation
-+++++++++++++
+### Fragmentation
 
-State of the project
---------------------
+## State of the project
 
 Parsers:
 
-- TLS done
-- DER: working for a subset of DER/BER, no support of ASN.1 description
-- X509: not implemented
-- SNMP: basic functions working, based on the DER parser. No full support
-- NTP: working
+- [TLS](https://github.com/rusticata/tls-parser): done
+- [DER](https://github.com/rusticata/der-parser): working for a subset of DER/BER, no support of ASN.1 description
+- [X509](https://github.com/rusticata/x509-parser): not implemented
+- [SNMP](https://github.com/rusticata/snmp-parser): basic functions working, based on the DER parser. No full support
+- [NTP](https://github.com/rusticata/ntp-parser): working
 
-Lessons learnt
---------------
+## Lessons learnt
 
 - Rust is not so easy
 - You have to learn lifetimes
