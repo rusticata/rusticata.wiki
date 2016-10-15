@@ -59,20 +59,24 @@ decided (even if not mandatory).
 
 The parser generator is [nom](https://github.com/Geal/nom).
 
-Instead of reading bytes directly and interpreting them like (pseudo-code)::
+Instead of reading bytes directly and interpreting them like (pseudo-code):
 
-    b1 = read_next_byte(&i);
-    type = b1 as u;
-    b2 = read_next_byte(&i);
-    b3 = read_next_byte(&i);
-    length = b2 >> 8 + b3; // big-endian
+```rust
+b1 = read_next_byte(&i);
+type = b1 as u;
+b2 = read_next_byte(&i);
+b3 = read_next_byte(&i);
+length = b2 >> 8 + b3; // big-endian
+```
 
 The generator allows to describe the layout of data, and not mix the code
-reading data and the code creating the structure. For ex (pseudo-code)::
+reading data and the code creating the structure. For ex (pseudo-code):
 
-    parse_record(&i) {
-      type:   be_u8,
-      length: be_u16,
+```rust
+parse_record(&i) {
+  type:   be_u8,
+  length: be_u16,
+```
 
 The parsers are completely independent from Rusticata: they can be used in other
 Rust projects as well.
@@ -124,16 +128,18 @@ link correctly if the rust parser is disabled.
 The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c).
 
 The probing function [RustProbingParser](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L209) calls the Rust function [r_probe_tls](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L209).
-This function is implementing by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L119-L128).
+This function is implemented by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L119-L128).
 
-Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The lifetime of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
+Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The lifetime  of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
 
 The probe function is a match on two bytes, which is very easily written in rust:
 
-        match (i[0],i[1],i[2]) {
-            (0x14...0x17,0x03,0...3) => true,
-            _ => false,
-        }
+```rust
+match (i[0],i[1],i[2]) {
+    (0x14...0x17,0x03,0...3) => true,
+    _ => false,
+}
+```
 
 Match is true if first byte is between `0x14` and `0x17` and second is `0x03` and third is between `0` and `3`.
 
@@ -146,8 +152,6 @@ When parsing packets, Suricata calls [RustParseToServer](https://github.com/rust
 
 ### State Machine
 
-Thought as not required initially, but really is.
-
 ### Fragmentation
 
 ## State of the project
@@ -159,6 +163,79 @@ Parsers:
 - [X509](https://github.com/rusticata/x509-parser): not implemented
 - [SNMP](https://github.com/rusticata/snmp-parser): basic functions working, based on the DER parser. No full support
 - [NTP](https://github.com/rusticata/ntp-parser): working
+
+## Notes on Rust
+
+### Coding style
+
+Maybe the most important keyword is `match`. It allows matching types, values, use values/patterns/wildcards, and more importantly checks that patterns are exhaustive, and that all branches of a match returns the same type.
+```rust
+match msg {
+  TlsMessage::Handshake(ref r) => {
+    // executed if message type is TlsMessage::Handshake
+    // A reference r allows to access the content of the handshake message
+  },
+  TlsMessage::Alert(_) => { /* check for type Alert, with any content */ },
+  _ => { /* default pattern */ },
+}
+```
+See the [Rust documentation on match](https://doc.rust-lang.org/beta/book/match.html).
+
+The `return` keyword is often omitted:
+```rust
+pub fn foo() -> u32 {
+  return 0;
+}
+```
+is the same as
+```rust
+pub fn foo() -> u32 {
+  0
+}
+```
+Note the absence of semicolon.
+
+This can also be used inside any instruction:
+```rust
+let x = if condition { 0 }  else { 1 };
+```
+
+### Const variables, types
+
+Rust is strongly typed, so operations *must* be using the expected types, and conversions must be explicit if required.
+```rust
+let a : u32 = 2;
+let b : u16 = 3;
+let c = a + b; // fails: expected u32, found u16
+let c = a + (b as u32); // ok
+```
+
+Variables are **always** constant by default, unless they are explicitly declared mutable using the `mut` keyword.
+
+### Lifetime
+
+A lifetime is a way to manage the scope of a variable, and tell Rust when it is valid, or when it can be freed. This is a key concept of Rust.
+
+For example, in the following function:
+```rust
+pub fn my_function<'a>(i: &'a[u8]) -> Object<'a> {
+  // ...
+}
+```
+We declare an explicit lifetime `'a`, and say: the function will return an object `Object` whose lifetime is the same as the lifetime of the input slice `i`.
+
+In particular, this means that the following:
+```rust
+{
+  let i = get_input_buffer();
+  let obj = my_function(i);
+  return obj
+}
+```
+is invalid, because `obj` would survive while `i` will be destroyed at the end of the function.
+If `i` is not destroyed, it is possible to return `obj`. That will 'transfer' the ownership of the variable to the next variable.
+
+See [Rust documentation on lifetimes](https://doc.rust-lang.org/beta/book/lifetimes.html) for details.
 
 ## Lessons learnt
 
