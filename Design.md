@@ -78,6 +78,10 @@ parse_record(&i) {
   length: be_u16,
 ```
 
+A very simple parser using Nom is the [NTP
+parser](https://github.com/rusticata/ntp-parser/blob/master/src/ntp.rs). The
+unit tests at the end of this file shows how to use the parser.
+
 The parsers are completely independent from Rusticata: they can be used in other
 Rust projects as well.
 
@@ -125,13 +129,26 @@ link correctly if the rust parser is disabled.
 
 The TLS parser is based on the following RFCs:
 
-- [RFC 5246](https://tools.ietf.org/html/rfc5246): The Transport Layer Security (TLS) Protocol Version 1.2
+- [RFC 2246](https://tools.ietf.org/html/rfc2246): The TLS Protocol Version 1.0
+- [RFC 4346](https://tools.ietf.org/html/rfc4346): The Transport Layer Security (TLS) Protocol Version 1.1
 - [RFC 4366](https://tools.ietf.org/html/rfc4366): Transport Layer Security (TLS) Extensions
 - [RFC 4492](https://tools.ietf.org/html/rfc4492): Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS)
+- [RFC 4507](https://tools.ietf.org/html/rfc4507): Transport Layer Security (TLS) Session
+  Resumption without Server-Side State
+- [RFC 5077](https://tools.ietf.org/html/rfc5077): Transport Layer Security (TLS) Session
+  Resumption without Server-Side State
+- [RFC 5246](https://tools.ietf.org/html/rfc5246): The Transport Layer Security (TLS) Protocol Version 1.2
+- [RFC 5430](https://tools.ietf.org/html/rfc5430): Suite B Profile for Transport Layer Security (TLS)
 - [RFC 5746](https://tools.ietf.org/html/rfc5746): Transport Layer Security (TLS) Renegotiation Indication Extension
 - [RFC 6066](https://tools.ietf.org/html/rfc6066): Transport Layer Security (TLS) Extensions: Extension Definitions
+- [RFC 6520](https://tools.ietf.org/html/rfc6520): Transport Layer Security (TLS) and
+  Datagram Transport Layer Security (DTLS) Heartbeat Extension
 - [RFC 7027](https://tools.ietf.org/html/rfc7027): Elliptic Curve Cryptography (ECC) Brainpool Curves
   for Transport Layer Security (TLS)
+- [RFC 7919](https://tools.ietf.org/html/rfc7919): Negotiated Finite Field Diffie-Hellman Ephemeral Parameters
+  for Transport Layer Security (TLS)
+
+They are not all implemented or fully supported.
 
 ### Parsing of packets
 
