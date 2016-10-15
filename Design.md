@@ -121,6 +121,29 @@ link correctly if the rust parser is disabled.
 
 ### Parsing of packets
 
+The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c).
+
+The probing function [RustProbingParser](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L209) calls the Rust function [r_probe_tls](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L209).
+This function is implementing by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L119-L128).
+
+Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The lifetime of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
+
+The probe function is a match on two bytes, which is very easily written in rust:
+
+        match (i[0],i[1],i[2]) {
+            (0x14...0x17,0x03,0...3) => true,
+            _ => false,
+        }
+
+Match is true if first byte is between `0x14` and `0x17` and second is `0x03` and third is between `0` and `3`.
+
+The parsing function path is similar, except a Rust state has to be allocated. This is done in
+[RustStateAlloc](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L110-L120) by calling `r_tls_state_new`, which is a macro wrapping arguments and calling [TlsParserState::new](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L43-L53). This Rust object is returned as a opaque pointer to the C code.
+
+When parsing packets, Suricata calls [RustParseToServer](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L224), which calls `r_tls_parse`. Arguments are wrapped and passed to [`TlsParser::parse`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L130), which does the dissection work.
+
+### TLS parser
+
 ### State Machine
 
 Thought as not required initially, but really is.
