@@ -51,15 +51,15 @@ These choices are the key points that were considered during the implementation:
 Parsers only do the parsing of the data, so they take a buffer (slice) as input,
 and return a structure describing the parsed data.
 
-They are not compiled one by one, they are part of the [Rusticata](https://github.com/rusticata/rusticata) crate (see next section).
+They are not compiled one by one, they are part of the [Rusticata](https://github.com/rusticata/rusticata) crate (see [next section](#the-rusticata-library)).
 
 Writing a parser can be difficult, and if not properly written, maintenance is
 hard and code is error-prone. For these reasons, using a parser generator was
 decided (even if not mandatory).
 
-The parser generator is [nom](https://github.com/Geal/nom).
+The parser generator is [nom](https://github.com/Geal/nom). Nom allows to describe the content, and it generates the matching parser during the build.
 
-Instead of reading bytes directly and interpreting them like (pseudo-code):
+For ex, instead of reading bytes directly and interpreting them like (pseudo-code):
 
 ```rust
 b1 = read_next_byte(&i);
@@ -70,7 +70,7 @@ length = b2 >> 8 + b3; // big-endian
 ```
 
 The generator allows to describe the layout of data, and not mix the code
-reading data and the code creating the structure. For ex (pseudo-code):
+reading data and the code creating the structure (pseudo-code):
 
 ```rust
 parse_record(&i) {
@@ -81,7 +81,7 @@ parse_record(&i) {
 The parsers are completely independent from Rusticata: they can be used in other
 Rust projects as well.
 
-Note that using a parser generator is not mandatory in Rusticata.
+Note that using a parser generator is not mandatory in Rusticata. Parsing functions can be written directly.
 
 ### The Rusticata library
 
@@ -130,7 +130,7 @@ The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suric
 The probing function [RustProbingParser](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L209) calls the Rust function [r_probe_tls](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L209).
 This function is implemented by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L119-L128).
 
-Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The lifetime  of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
+Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The [lifetime](#lifetime) of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
 
 The probe function is a match on two bytes, which is very easily written in rust:
 
