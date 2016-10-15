@@ -123,6 +123,16 @@ link correctly if the rust parser is disabled.
 
 ## Full example: the TLS parser
 
+The TLS parser is based on the following RFCs:
+
+- [RFC 5246](https://tools.ietf.org/html/rfc5246): The Transport Layer Security (TLS) Protocol Version 1.2
+- [RFC 4366](https://tools.ietf.org/html/rfc4366): Transport Layer Security (TLS) Extensions
+- [RFC 4492](https://tools.ietf.org/html/rfc4492): Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS)
+- [RFC 5746](https://tools.ietf.org/html/rfc5746): Transport Layer Security (TLS) Renegotiation Indication Extension
+- [RFC 6066](https://tools.ietf.org/html/rfc6066): Transport Layer Security (TLS) Extensions: Extension Definitions
+- [RFC 7027](https://tools.ietf.org/html/rfc7027): Elliptic Curve Cryptography (ECC) Brainpool Curves
+  for Transport Layer Security (TLS)
+
 ### Parsing of packets
 
 The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c).
