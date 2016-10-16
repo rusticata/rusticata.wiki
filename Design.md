@@ -143,6 +143,8 @@ The TLS parser is based on the following RFCs:
 - [RFC 6066](https://tools.ietf.org/html/rfc6066): Transport Layer Security (TLS) Extensions: Extension Definitions
 - [RFC 6520](https://tools.ietf.org/html/rfc6520): Transport Layer Security (TLS) and
   Datagram Transport Layer Security (DTLS) Heartbeat Extension
+- [RFC 6961](https://tools.ietf.org/html/rfc6961): The Transport Layer Security (TLS)
+  Multiple Certificate Status Request Extension
 - [RFC 7027](https://tools.ietf.org/html/rfc7027): Elliptic Curve Cryptography (ECC) Brainpool Curves
   for Transport Layer Security (TLS)
 - [RFC 7919](https://tools.ietf.org/html/rfc7919): Negotiated Finite Field Diffie-Hellman Ephemeral Parameters
