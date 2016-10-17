@@ -153,6 +153,7 @@ The TLS parser is based on the following RFCs:
   Extended Master Secret Extension
 - [RFC 7919](https://tools.ietf.org/html/rfc7919): Negotiated Finite Field Diffie-Hellman Ephemeral Parameters
   for Transport Layer Security (TLS)
+- [draft-agl-tls-nextprotoneg-03](https://tools.ietf.org/html/draft-agl-tls-nextprotoneg-03): Transport Layer Security (TLS) Next Protocol Negotiation Extension
 
 They are not all implemented or fully supported.
 
@@ -262,7 +263,7 @@ In particular, this means that the following:
 {
   let i = get_input_buffer();
   let obj = my_function(i);
-  return obj
+  return obj;
 }
 ```
 is invalid, because `obj` would survive while `i` will be destroyed at the end of the function.
