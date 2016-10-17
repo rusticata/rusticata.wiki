@@ -147,6 +147,8 @@ The TLS parser is based on the following RFCs:
   Multiple Certificate Status Request Extension
 - [RFC 7027](https://tools.ietf.org/html/rfc7027): Elliptic Curve Cryptography (ECC) Brainpool Curves
   for Transport Layer Security (TLS)
+- [RFC 7301](https://tools.ietf.org/html/rfc7301): Transport Layer Security (TLS)
+  Application-Layer Protocol Negotiation Extension
 - [RFC 7366](https://tools.ietf.org/html/rfc7366): Encrypt-then-MAC for Transport Layer Security (TLS) and
   Datagram Transport Layer Security (DTLS)
 - [RFC 7627](https://tools.ietf.org/html/rfc7627): Transport Layer Security (TLS) Session Hash and
