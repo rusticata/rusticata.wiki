@@ -196,6 +196,8 @@ When parsing packets, Suricata calls [RustParseToServer](https://github.com/rust
 
 ### Fragmentation
 
+### Detection keywords
+
 ## State of the project
 
 Parsers:
