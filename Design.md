@@ -20,8 +20,8 @@ advantages are:
 - memory-safe (required for safety): no allocation, guarded access to buffers, etc.
 - strongly typed
 - thread-safe
-- no garbage collector, variables lifetimes are know during the compilation
-- ABI-efficient: no conversion needed to call functions or exchange data
+- no garbage collector, variables lifetimes are known during the compilation. A garbage collector can kill performances when it starts collecting memory, and makes multi-threading difficult (some solutions exist, but not in common languages).
+- ABI-efficient: no conversion needed to call functions or exchange data between C and Rust
 - efficient: ability to manipulate data in zero-copy mode
 - good community, documentation, and many libraries: essential to drive developers
 
@@ -32,6 +32,8 @@ The code is split in 3 parts:
 1. the C code, part of Suricata (as a fake app-layer)
 2. the Rusticata library
 3. the parsers
+
+Note: a Rust project is called a crate (similar to a library).
 
 ### Design choices
 
@@ -202,7 +204,7 @@ Parsers:
 
 ## Notes on Rust
 
-### Coding style
+### Rust usage tips/remarks
 
 Maybe the most important keyword is `match`. It allows matching types, values, use values/patterns/wildcards, and more importantly checks that patterns are exhaustive, and that all branches of a match returns the same type.
 ```rust
@@ -248,17 +250,43 @@ let c = a + (b as u32); // ok
 
 Variables are **always** constant by default, unless they are explicitly declared mutable using the `mut` keyword.
 
-### Lifetime
+### Slices
+
+A slice is a view on a memory contiguous region. It can be seen as a pointer to a buffer, but it also knows the size of the buffer (every access is checked).
+For example, the equivalent of a `const char *` in C would be `&[u8]` (address of a slice containing unsigned characters).
+
+Note that a slice cannot grow (a slice is a view, there would be no guaranty that the extension is still valid). Shrinking a slice is simply creating a new one (shorter) from the existing.
+
+A very important property of slices is that they are **zero-copy**: if an object is created containing a slice, then nothing is copied. This concept is heavily used in rusticata to create zero-copy parsers.
+
+The following example shows that concept:
+```rust
+struct Object {
+  data: &[u8],
+}
+
+pub fn my_function(i: &[u8]) -> Object {
+  return Object { data: i };
+}
+```
+In this example, a new Object is create from the buffer. Nothing is copied.
+Note that this code is invalid (see next section, lifetimes)
+
+### Lifetimes
+
+The previous example is problematic: if the input buffer `i` is freed, then the object would have a pointer to a freed buffer `data`. For that reason, the Rust compiler refuses to compile this example.
+One solution is to tell Rust that the _lifetime_ of `Object` cannot be greater than the lifetime of `data`.
 
 A lifetime is a way to manage the scope of a variable, and tell Rust when it is valid, or when it can be freed. This is a key concept of Rust.
 
-For example, in the following function:
+We modify the previous function:
 ```rust
 pub fn my_function<'a>(i: &'a[u8]) -> Object<'a> {
-  // ...
+  return Object { data: i };
 }
 ```
 We declare an explicit lifetime `'a`, and say: the function will return an object `Object` whose lifetime is the same as the lifetime of the input slice `i`.
+Now, if the compiler detects that an `Object` is created and would outlive the `data` slice, it will fail to build and tell the user to fix the lifetime.
 
 In particular, this means that the following:
 ```rust
@@ -268,7 +296,7 @@ In particular, this means that the following:
   return obj;
 }
 ```
-is invalid, because `obj` would survive while `i` will be destroyed at the end of the function.
+is invalid, because `obj` would survive while `i` will be destroyed at the end of the function (a variable is usually destroyed at the end of its definition block).
 If `i` is not destroyed, it is possible to return `obj`. That will 'transfer' the ownership of the variable to the next variable.
 
 See [Rust documentation on lifetimes](https://doc.rust-lang.org/beta/book/lifetimes.html) for details.
