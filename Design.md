@@ -161,12 +161,12 @@ The TLS parser is based on the following RFCs:
 
 They are not all implemented or fully supported.
 
-### Parsing of packets
+### Example of C to Rust code path: probing function
 
-The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c).
+In its standard behavior, Suricata calls a probe function on packets to detect the application layer protocol.
 
-The probing function [RustProbingParser](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L209) calls the Rust function [r_probe_tls](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L209).
-This function is implemented by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L119-L128).
+The probing function [RustProbingParser](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L209) calls the Rust function [r_probe_tls](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L243).
+This function is implemented by a macro, which wraps the C arguments, builds a slice from the `const char *`, and calls [`TlsParser::probe`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L220-L229).
 
 Note that wrapping `const char *` is cheap, because building a slice does not copy any data. The [lifetime](#lifetime) of the slice is linked to the one of the `const char *`, so it cannot be used when the function returns (or, a copy has to be made, but only if the Rust code wants to keep data for later use).
 
@@ -181,10 +181,14 @@ match (i[0],i[1],i[2]) {
 
 Match is true if first byte is between `0x14` and `0x17` and second is `0x03` and third is between `0` and `3`.
 
-The parsing function path is similar, except a Rust state has to be allocated. This is done in
-[RustStateAlloc](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L110-L120) by calling `r_tls_state_new`, which is a macro wrapping arguments and calling [TlsParserState::new](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L43-L53). This Rust object is returned as a opaque pointer to the C code.
+### Parsing of packets
 
-When parsing packets, Suricata calls [RustParseToServer](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L224), which calls `r_tls_parse`. Arguments are wrapped and passed to [`TlsParser::parse`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L130), which does the dissection work.
+The C parser is defined in [app-layer-rust.c](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c).
+
+The parsing function path is similar, except a Rust state has to be allocated. This is done in
+[RustStateAlloc](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L110-L120) by calling `r_tls_state_new`, which is a macro wrapping arguments and calling [TlsParserState::new](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L46-L57). This Rust object is returned as a opaque pointer to the C code.
+
+When parsing packets, Suricata calls [RustParseToServer](https://github.com/rusticata/suricata/blob/rust/src/app-layer-rust.c#L224), which calls `r_tls_parse`. Arguments are wrapped and passed to [`TlsParser::parse`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L231), which does the dissection work.
 
 ### TLS parser
 
@@ -269,7 +273,7 @@ pub fn my_function(i: &[u8]) -> Object {
   return Object { data: i };
 }
 ```
-In this example, a new Object is create from the buffer. Nothing is copied.
+In this example, a new `Object` is creates from the buffer. Nothing is copied.
 Note that this code is invalid (see next section, lifetimes)
 
 ### Lifetimes
@@ -304,6 +308,6 @@ See [Rust documentation on lifetimes](https://doc.rust-lang.org/beta/book/lifeti
 ## Lessons learnt
 
 - Rust is not so easy
-- You have to learn lifetimes
-- Strong typing is good
+- You cannot learn Rust without learning lifetimes
+- Strong typing is great
 - Parser development time is really shortened
