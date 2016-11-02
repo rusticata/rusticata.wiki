@@ -12,6 +12,9 @@ An additional motivation is to write parsers that can focus only on the parsing,
 and does not have to take care of the networking code, the signatures engine,
 nor of the support functions like sending alerts.
 
+Important note: there is no intention of rewriting Suricata in Rust! The goal is to demonstrate
+feasibility, and have only a few targeted components written in Rust.
+
 ## Language choice
 
 Several languages were studied, and the chosen language is Rust. The main
@@ -127,6 +130,29 @@ Rule keywords are implemented in the [`detect-rust.c`](https://github.com/rustic
 as usual, except some `#ifdef` directives must be added to ensure the code will
 link correctly if the rust parser is disabled.
 
+### App-layer and multiple parsers registration
+
+One important point is the fact that the Rust code could contain multiple parsers (for ex, NTP and
+TLS). There are different choices for the registration:
+
+- register only one app-layer listening to multiple ports, send data to Rust which does the
+  dispatch. This solution was not chosen because it means re-creating dispatch code in Rust which
+  duplicates Suricata's work.
+- register one app-layer per Rust parser: not possible at the moment in Suricata, but only because
+  of a few details (like static function to get the parser name). This seems a good solution, but
+  was not implemented yet (not a priority to show the proof-of-concept).
+
+### Logging functions
+
+During the initialization of the Rusticata library, the Suricata logging function is passed to Rust
+using a configuration structure. Rust registers it, and wraps all of its logging functions to use
+it.
+
+This means that all Rust code uses natively the Suricata logging framework, with adequate log
+levels.
+
+Note that Rust sends already formatted, and null-terminated strings to the C logging function.
+
 ## Full example: the TLS parser
 
 The TLS parser is based on the following RFCs:
@@ -194,9 +220,83 @@ When parsing packets, Suricata calls [RustParseToServer](https://github.com/rust
 
 ### State Machine
 
+Since the parsing of the packets was working quite fast, an implementation of the TLS state machine was added.
+The TLS state machine is pretty complex: there are different paths (if the server provided a certificate, if
+the client asked to resume a session, etc.). For most transitions, the message type is enough to determine the next
+transition, but for some the content of the packet has to be inspected.
+
+Rust makes it pretty easy: for each transition, the old state and the parsed message is provided to the
+[`tls_state_transition`](https://github.com/rusticata/tls-parser/blob/master/src/tls_states.rs#L77)
+function, which returns the new state using a match.
+
+The implementation is done in the file
+[tls_state_machine.rs](https://github.com/rusticata/tls-parser/blob/master/src/tls_states.rs).
+
 ### Fragmentation
 
+There are multiple ways to fragments data in TLS, and they are very often found during connections,
+especially for the certificate messages. There are multiple cases:
+
+- a single TLS record split across multiple TCP chunks
+- multiple TLS records split across multiple TCP chunks
+
+
+But, on top of that, TLS defines application-level fragmentation for TLS records, which means we
+have new sub-cases:
+
+- multiple TLS messages contained in a single TLS record
+- a single TLS message split across multiple TCP records
+- multiple TLS messages split across multiple TCP records
+
+Note that TLS also defines a per-layer defragmentation buffer (one for handshake, one for
+application data, etc).
+
+A bad handling of all these cases would mean lots of reallocations or copies of data, and lots of
+unsafe pointer arithmetic. The objective here is to stay zero-copy when possible, and handle other
+cases in a safe mode.
+This is exactly where a good memory-managed language shines!
+
+In this implementation, the parser tries to parse first a record. If not complete, if adds (copies)
+data in a buffer and waits for the next packet. If complete, then data are parsed (zero-copy).
+
+When the record size is checked, the next step is to do the same for messages: the parser tries to
+read messages. If a messages is read, data are consumed. When an incomplete message is encountered,
+its content (and not all the buffer containing previous record) is copied.
+
+Safeguards have been added to check buffer size (TLS defines that a record cannot exceed 2^16 bytes,
+and a message 2^24 bytes).
+
+The total defragmentation code is around 10 lines, is memory-safe, and handles all the previous
+cases in zero-copy when possible (i.e no defragmentation required).
+
+Code is in function
+[`TlsParser::parse_record_level`](https://github.com/rusticata/rusticata/blob/master/src/tls.rs#L145-L150).
+
 ### Detection keywords
+
+The detection is, at the moment, the less advanced part of this proof of concept.
+
+There are two types of detection implemented:
+
+- regular detection rules, using keywords
+- parser events
+
+Keyword detection is implemented in
+[detect-rust.c](https://github.com/rusticata/suricata/blob/rust/src/detect-rust.c). It is very
+similar to classical keyword detection in Suricata: rules are registered and match as usual, and
+only when keyword data are requested, a get call to the rust code is issued (with the rust state as
+arguments) and returns data.
+
+This is very simple, by choice: this allows to keep all the detection code and logic inside
+Suricata, without duplicating code in Rust.
+
+Parser events are a bit different: when an anomaly is detected during the parsing, it is notified
+using the return value of the Rust code to the Suricata app-layer. The layer asks for the event
+definition and calls the C functions to notify the event.
+
+Note that events definition cause some code duplication (the enum of possible values, for ex.)
+between Rust and C. This could be solved by extraction a header file from the Rust code.
+
 
 ## State of the project
 
