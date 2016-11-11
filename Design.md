@@ -290,6 +290,17 @@ arguments) and returns data.
 This is very simple, by choice: this allows to keep all the detection code and logic inside
 Suricata, without duplicating code in Rust.
 
+Important note: the keyword names (`rust.xxx.yyy`) and syntax are only examples. The names will probably change.
+
+For ex:
+```
+alert rust any any -> any any (msg:"Rust TLS Ciphers test match"; rust.tls.cipher:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256; sid:123456; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS weak DH parameters"; rust.tls.kx_min_dh_bits:1024; sid:123457; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS weak ECDH parameters"; rust.tls.kx_min_ecdh_bits:200; sid:123458; rev:1;)
+
+alert rust any any -> any any (msg:"Rust TLS anonymous Diffie-Hellman negotiation"; rust.tls.cipher.kx:adh; sid:123459; rev:1;)
+```
+
 Parser events are a bit different: when an anomaly is detected during the parsing, it is notified
 using the return value of the Rust code to the Suricata app-layer. The layer asks for the event
 definition and calls the C functions to notify the event.
@@ -297,6 +308,14 @@ definition and calls the C functions to notify the event.
 Note that events definition cause some code duplication (the enum of possible values, for ex.)
 between Rust and C. This could be solved by extraction a header file from the Rust code.
 
+For ex:
+```
+alert rust any any -> any any (msg:"Rust TLS heartbeat overflow attempt"; flow:established; app-layer-event:rust.overflow_heartbeat_message; flowint:rust.anomaly.count,+,1; classtype:protocol-command-decode; sid:123707; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS invalid state"; flow:established; app-layer-event:rust.invalid_state; flowint:rust.anomaly.count,+,1; classtype:protocol-command-decode; sid:123708; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS record incomplete"; flow:established; app-layer-event:rust.record_incomplete; flowint:rust.anomaly.count,+,1; classtype:protocol-command-decode; sid:123709; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS record with extra bytes"; flow:established; app-layer-event:rust.record_with_extra_bytes; flowint:rust.anomaly.count,+,1; classtype:protocol-command-decode; sid:123710; rev:1;)
+alert rust any any -> any any (msg:"Rust TLS record overflow"; flow:established; app-layer-event:rust.record_overflow; flowint:rust.anomaly.count,+,1; classtype:protocol-command-decode; sid:123711; rev:1;)
+```
 
 ## State of the project
 
