@@ -173,6 +173,7 @@ The TLS parser is based on the following RFCs:
   Datagram Transport Layer Security (DTLS) Heartbeat Extension
 - [RFC 6961](https://tools.ietf.org/html/rfc6961): The Transport Layer Security (TLS)
   Multiple Certificate Status Request Extension
+- [RFC 6962](https://tools.ietf.org/html/rfc6962): Certificate Transparency
 - [RFC 7027](https://tools.ietf.org/html/rfc7027): Elliptic Curve Cryptography (ECC) Brainpool Curves
   for Transport Layer Security (TLS)
 - [RFC 7301](https://tools.ietf.org/html/rfc7301): Transport Layer Security (TLS)
@@ -181,6 +182,7 @@ The TLS parser is based on the following RFCs:
   Datagram Transport Layer Security (DTLS)
 - [RFC 7627](https://tools.ietf.org/html/rfc7627): Transport Layer Security (TLS) Session Hash and
   Extended Master Secret Extension
+- [RFC 7685](https://tools.ietf.org/html/rfc7685): A Transport Layer Security (TLS) ClientHello Padding Extension
 - [RFC 7919](https://tools.ietf.org/html/rfc7919): Negotiated Finite Field Diffie-Hellman Ephemeral Parameters
   for Transport Layer Security (TLS)
 - [draft-agl-tls-nextprotoneg-03](https://tools.ietf.org/html/draft-agl-tls-nextprotoneg-03): Transport Layer Security (TLS) Next Protocol Negotiation Extension
