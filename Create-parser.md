@@ -5,8 +5,8 @@ Requirements:
  * the Rust toolchain
  * internet access (cargo will fetch dependencies)
 
-In this tutorial, we'll briefly cover how to create a new parser. We'll use a simple protocol as an example, the RADIUS
- protocol.
+In this tutorial, we'll briefly cover how to create a new parser. We'll use a simple protocol as an
+example, the RADIUS protocol.
 
 * [RFC 2865](https://tools.ietf.org/html/rfc2865): Remote Authentication Dial In User Service (RADIUS)
 
@@ -221,7 +221,13 @@ these bytes. In the `parse_radius_data` function, the parsing of attributes beco
 ```
 
 Then, the structure must be adapted, since instead of a slice, we now need to store a vector of
-`RadiusAttribute`.
+`RadiusAttribute`:
+```rust
+pub struct RadiusData<'a> {
+    // [fields omitted]
+    pub attributes: Option<Vec<RadiusAttribute<'a>>>,
+}
+```
 
 Note: The expression `take!(l-2)` is dangerous, since if `l` is 0 or 1, this would result in a
 attempt to read a negative length. In debug mode, this attempt will be detected (and code will
@@ -259,13 +265,43 @@ by passing `--nocapture` to the test binaries:
 ```
 cargo test -- --nocapture
 ```
+## Strict parsers vs laxist mode
+
+In the above parser, the `RadiusData` structure has a `code` field, which should be a `RadiusCode`.
+It is possible to read the code and return the enum value directly, changing `parse_radius_data`:
+```rust
+            RadiusData {
+                code: RadiusCode::from_u8(c),
+                // [fields omitted]
+            }
+```
+
+While this seems a good idea, it will create some problems in some cases: if the code doesn't match
+a known value, it cannot be casted as a `RadiusCode`. If the parser fails when encountering invalid
+values, that also means that it won't be able to return a `RadiusData` struct.
+
+There are many solution, my advice here is to read the value (and store it) as an integer, and add a
+function to get a `RadiusCode`. This allows using the parser in situations where invalid values must
+be detected and analyzed, for example in software like Suricata.
+
+In our example, we add a function returning a `Option<RadiusCode>`. If the cast fails, it will
+return None. The function should be a simple pattern matching of all possible values, but instead of
+writing it, we can use a crate to auto-generate the code. This adds a dependency on the
+`enum_primitive` crate.
+```rust
+impl<'a> RadiusData<'a> {
+    pub fn get_code(&self) -> Option<RadiusCode> {
+        RadiusCode::from_u8(self.code)
+    }
+}
+```
 
 ## Publish your code
 
 ## Tips
 
 * *Don't use unsafe code*: a parser should not require unsafe code
-* *Compile frequently*: it's easier to debug a build error when you know precisely what code caused it, rather than
+* *Write incrementally and compile frequently*: it's easier to debug a build error when you know precisely what code caused it, rather than
   writing thousands of lines before compiling. This is especially true for Rust macros, which can be difficult to debug.
 * *Be very careful with `panic!` or `unwrap()`*: these expressions will cause the termination of the application, avoid
   them, or be sure that unwrapping a value will never fail
@@ -273,6 +309,8 @@ cargo test -- --nocapture
   applications very hard. It also makes the parsing step difficult to follow when it fails.
 * *Use the Rust playground*: if asking for help, you can use the Rust playground to share code, in an interface allowing
   to build it, run it etc. [This Rust playground](http://play.integer32.com/) even has support for nom.
+* *Expect invalid values*: do not write a parser working only for valid data, but check for all
+  possible errors, trying to be exhaustive.
 
 ## Useful links
 
